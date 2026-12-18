@@ -127,31 +127,22 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 			});
 		}
 		const reader = response.body.getReader();
-		const cleanHeaders = new Headers(response.headers);
-		cleanHeaders.delete('content-encoding');
-		cleanHeaders.delete('content-length');
 		return new Response(new ReadableStream({
 			start: function (controller) {
 				onloadprogress(reader, controller).then(function () {
 					controller.close();
-				}).catch(function (err) {
-					load_status.done = true;
-					try {
-						controller.error(err);
-					} catch (_e) {}
 				});
 			},
-		}), { status: response.status, statusText: response.statusText, headers: cleanHeaders });
+		}), { headers: response.headers });
 	}
 
-	function loadFetch(file, tracker, fileSize, raw, isRetry) {
+	function loadFetch(file, tracker, fileSize, raw) {
 		tracker[file] = {
 			total: fileSize || 0,
 			loaded: 0,
 			done: false,
 		};
-		const fetchOpts = isRetry ? { cache: 'reload' } : {};
-		return fetch(file, fetchOpts).then(function (response) {
+		return fetch(file).then(function (response) {
 			if (!response.ok) {
 				return Promise.reject(new Error(`Failed loading file '${file}'`));
 			}
@@ -163,18 +154,18 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 		});
 	}
 
-	function retry(func, attempts = 1, attemptIdx = 0) {
+	function retry(func, attempts = 1) {
 		function onerror(err) {
 			if (attempts <= 1) {
 				return Promise.reject(err);
 			}
 			return new Promise(function (resolve, reject) {
 				setTimeout(function () {
-					retry(func, attempts - 1, attemptIdx + 1).then(resolve).catch(reject);
+					retry(func, attempts - 1).then(resolve).catch(reject);
 				}, 1000);
 			});
 		}
-		return func(attemptIdx > 0).catch(onerror);
+		return func().catch(onerror);
 	}
 
 	const DOWNLOAD_ATTEMPTS_MAX = 4;
@@ -220,9 +211,7 @@ const Preloader = /** @constructor */ function () { // eslint-disable-line no-un
 	};
 
 	this.loadPromise = function (file, fileSize, raw = false) {
-		return retry(function (isRetry) {
-			return loadFetch(file, loadingFiles, fileSize, raw, isRetry);
-		}, DOWNLOAD_ATTEMPTS_MAX);
+		return retry(loadFetch.bind(null, file, loadingFiles, fileSize, raw), DOWNLOAD_ATTEMPTS_MAX);
 	};
 
 	this.preloadedFiles = [];
@@ -550,28 +539,14 @@ const InternalConfig = function (initConfig) { // eslint-disable-line no-unused-
 				function done(result) {
 					onSuccess(result['instance'], result['module']);
 				}
-				const resp = r;
-				r = null;
-				const isWebKitMobile = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
-				function instantiateFallback(targetResp) {
-					return targetResp.arrayBuffer().then(function (buffer) {
-						return WebAssembly.instantiate(buffer, imports);
-					}).then(done);
-				}
-				if (!isWebKitMobile && typeof (WebAssembly.instantiateStreaming) !== 'undefined') {
-					const fallbackClone = resp.clone();
-					WebAssembly.instantiateStreaming(Promise.resolve(resp), imports).then(done).catch(function () {
-						return instantiateFallback(fallbackClone);
-					}).catch(function (err) {
-						console.error('WASM instantiate failed:', err);
-						window.dispatchEvent(new CustomEvent('cozy-wasm-error', { detail: err }));
-					});
+				if (typeof (WebAssembly.instantiateStreaming) !== 'undefined') {
+					WebAssembly.instantiateStreaming(Promise.resolve(r), imports).then(done);
 				} else {
-					instantiateFallback(resp).catch(function (err) {
-						console.error('WASM instantiate failed:', err);
-						window.dispatchEvent(new CustomEvent('cozy-wasm-error', { detail: err }));
+					r.arrayBuffer().then(function (buffer) {
+						WebAssembly.instantiate(buffer, imports).then(done);
 					});
 				}
+				r = null;
 				return {};
 			},
 			'locateFile': function (path) {
