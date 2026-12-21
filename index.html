@@ -240,9 +240,9 @@ html, body {
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Cozy Cat"><meta name="theme-color" content="#FAF0DD">
 	
-	<link rel="preload" href="index.js?v=81" as="script">
+	<link rel="preload" href="index.js?v=82" as="script">
 	<link rel="preload" href="index.wasm" as="fetch" crossorigin>
-	<link rel="preload" href="index_v81.pck" as="fetch" crossorigin>
+	<link rel="preload" href="index_v82.pck" as="fetch" crossorigin>
 </head>
 	<body>
 		<div id="safe-area-probe" aria-hidden="true"></div>
@@ -318,9 +318,9 @@ html, body {
 			</div>
 		</div>
 
-		<script src="index.js?v=81"></script>
+		<script src="index.js?v=82"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","mainPack":"index_v81.pck","experimentalVK":false,"fileSizes":{"index_v81.pck":11898852,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","mainPack":"index_v82.pck","experimentalVK":false,"fileSizes":{"index_v82.pck":11899124,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -397,7 +397,7 @@ const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	// Non-blocking Service Worker & CacheStorage cleanup on upgrade so startup download starts immediately!
-	const CAT_WEB_VER = 'v81';
+	const CAT_WEB_VER = 'v82';
 	try {
 		const prevVer = window.localStorage ? window.localStorage.getItem('cat_web_ver') : null;
 		if (prevVer !== CAT_WEB_VER) {
